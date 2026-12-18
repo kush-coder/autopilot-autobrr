@@ -1,0 +1,83 @@
+---
+version: 2
+name: Retro Movies Club
+identifier: rmc
+description: Retro Movies Club (RMC) is a private tracker for pre-2000 films.
+language: en-us
+urls:
+  - https://retro-movies.club/
+privacy: private
+protocol: torrent
+supports:
+  - irc
+  - rss
+# source: UNIT3D
+settings:
+  - name: rsskey
+    type: secret
+    required: true
+    label: RSS key (RID)
+    help: "On retro-movies.club go to your profile, Settings > Security and copy the RSS Key (RID)"
+
+irc:
+  network: RetroMoviesClub
+  server: irc.retro-movies.club
+  port: 6697
+  tls: true
+  settings:
+    - name: nick
+      type: text
+      required: true
+      label: Nick
+      help: "Bot nick, e.g. yourname_bot. Register it on irc.retro-movies.club with /msg NickServ REGISTER <password>"
+
+    - name: auth.account
+      type: text
+      required: false
+      label: NickServ Account
+      help: "The nick you registered with NickServ (optional, but keeps your nick reserved)"
+
+    - name: auth.password
+      type: secret
+      required: false
+      label: NickServ Password
+      help: "Your NickServ password (optional)"
+
+  channels:
+    - name: "#retro-movies-announce"
+      announcers:
+        - RMCAnnounce
+      parse:
+        type: single
+        lines:
+          - pattern: '^Category \[(?P<category>[^\]]+)\] Type \[(?P<releaseTags>[^\]]+)\] Name \[(?P<releaseName>.+?)\] ?(?:Resolution \[(?P<resolution>[^\]]*)\])? Freeleech \[(?P<freeleechPercent>\d+%)\] Internal \[(?P<internal>[^\]]+)\] Double Upload \[[^\]]+\] Size \[(?P<torrentSize>[^\]]+)\] Uploader \[(?P<uploader>[^\]]+)\] Url \[(?P<baseUrl>https?\:\/\/[^\/]+\/)torrents\/(?P<torrentId>\d+)\]$'
+            tests:
+              - line: 'Category [Movie] Type [BluRay Remux] Name [Sunset Boulevard 1950 1080p BluRay REMUX AVC FLAC 1.0-RMC] Resolution [1080p] Freeleech [100%] Internal [No] Double Upload [No] Size [25.31 GiB] Uploader [Hitchcock] Url [https://retro-movies.club/torrents/474868]'
+                expect:
+                  category: Movie
+                  releaseTags: BluRay Remux
+                  releaseName: Sunset Boulevard 1950 1080p BluRay REMUX AVC FLAC 1.0-RMC
+                  resolution: 1080p
+                  freeleechPercent: 100%
+                  internal: "No"
+                  torrentSize: 25.31 GiB
+                  uploader: Hitchcock
+                  baseUrl: https://retro-movies.club/
+                  torrentId: "474868"
+
+              - line: 'Category [Movie] Type [VHS / LD / WOC] Name [The Thing [1982] VHSRip 480i MPEG-2 2.0-RMC] Freeleech [0%] Internal [Yes] Double Upload [No] Size [3.85 GiB] Uploader [Anonymous] Url [https://retro-movies.club/torrents/12345]'
+                expect:
+                  category: Movie
+                  releaseTags: VHS / LD / WOC
+                  releaseName: The Thing [1982] VHSRip 480i MPEG-2 2.0-RMC
+                  resolution: ""
+                  freeleechPercent: 0%
+                  internal: "Yes"
+                  torrentSize: 3.85 GiB
+                  uploader: Anonymous
+                  baseUrl: https://retro-movies.club/
+                  torrentId: "12345"
+
+        match:
+          infourl: "/torrents/{{ .torrentId }}"
+          downloadurl: "/torrent/download/{{ .torrentId }}.{{ .rsskey }}"
